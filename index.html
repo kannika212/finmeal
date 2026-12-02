@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinMeal - วางแผนงบค่าอาหารและโภชนาการอัจฉริยะ</title>
+
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        mint: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        sunny: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                        },
+                        coral: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            200: '#fed7aa',
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js & Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #ecfdf5 0%, #fffbeb 52%, #fff7ed 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .nav-pill-active {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff !important;
+            box-shadow: 0 6px 16px -4px rgba(16, 185, 129, 0.45);
+        }
+        .fade-in {
+            animation: fadeIn 0.28s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-24 md:pb-12">
+
+    <!-- ==================== TOP NAVIGATION ==================== -->
+    <header class="sticky top-0 z-40 glass-card border-b border-mint-100/80 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <button type="button" onclick="switchTab('home')" class="flex items-center gap-2.5 text-left group">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-mint-400 to-mint-600 text-white flex items-center justify-center shadow-md shadow-mint-200 group-hover:scale-105 transition-transform">
+                    <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-mint-700 to-coral-500 bg-clip-text text-transparent">FinMeal</span>
+                    <p class="text-[11px] text-slate-500 -mt-1">จัดงบอาหาร & โภชนาการ</p>
+                </div>
+            </button>
+
+            <!-- Desktop Navigation -->
+            <nav class="hidden md:flex items-center gap-1.5 bg-white/80 p-1.5 rounded-2xl border border-slate-100 shadow-sm">
+                <button type="button" id="nav-home" onclick="switchTab('home')" class="nav-btn nav-pill-active px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-mint-700 transition-all flex items-center gap-1.5">
+                    <i data-lucide="calculator" class="w-4 h-4"></i> คำนวณงบ
+                </button>
+                <button type="button" id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-mint-700 transition-all flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> แผนอาหาร
+                </button>
+                <button type="button" id="nav-split" onclick="switchTab('split')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-mint-700 transition-all flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-4 h-4"></i> หารค่าอาหาร
+                </button>
+                <button type="button" id="nav-tracker" onclick="switchTab('tracker')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-mint-700 transition-all flex items-center gap-1.5">
+                    <i data-lucide="calendar-check" class="w-4 h-4"></i> บันทึกผล
+                </button>
+                <button type="button" id="nav-admin" onclick="switchTab('admin')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-mint-700 transition-all flex items-center gap-1.5">
+                    <i data-lucide="database" class="w-4 h-4"></i> คลังเมนู
+                </button>
+            </nav>
+
+            <!-- Mobile Budget Badge -->
+            <div id="mobile-budget-badge" class="text-xs font-semibold bg-mint-100 text-mint-800 px-3 py-1.5 rounded-full border border-mint-200 whitespace-nowrap">
+                งบ: 166฿/วัน (3 มื้อ)
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- ==================== PAGE 1: HOME & CALCULATOR ==================== -->
+        <section id="page-home" class="page-section fade-in space-y-6">
+            <!-- Hero Banner -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-mint-500 via-emerald-500 to-teal-500 text-white p-6 md:p-8 shadow-xl shadow-mint-200/70">
+                <div class="absolute -right-10 -top-10 w-44 h-44 bg-white/15 rounded-full blur-2xl"></div>
+                <div class="absolute right-20 -bottom-12 w-36 h-36 bg-sunny-300/25 rounded-full blur-2xl"></div>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-2 max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
+                            <i data-lucide="zap" class="w-3.5 h-3.5 text-sunny-200"></i> Smart Food Budget & Nutrition Planner
+                        </span>
+                        <h1 class="text-2xl md:text-3xl font-bold leading-snug">
+                            กินอิ่ม ครบสารอาหาร คุมงบได้สบายทุกวัน
+                        </h1>
+                        <p class="text-sm md:text-base text-mint-50/95">
+                            เพียงระบุเงินที่เหลือ จำนวนวันที่ต้องใช้ และจำนวนมื้อต่อวัน ระบบจะช่วยจัดสรรเมนูอาหารที่คุ้มค่าและได้พลังงานเหมาะสมให้ทันที
+                        </p>
+                    </div>
+                    <div class="flex shrink-0">
+                        <a href="#planner-form" class="inline-flex items-center gap-2 bg-white text-mint-700 font-bold text-sm px-5 py-3 rounded-2xl shadow-lg hover:bg-sunny-50 hover:scale-105 transition-all">
+                            <i data-lucide="play" class="w-4 h-4 fill-mint-600"></i> เริ่มจัดมื้ออาหารเลย
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Calculator Form -->
+            <div class="glass-card rounded-3xl p-5 md:p-7 border border-white shadow-lg shadow-slate-200/60">
+                <form id="planner-form" onsubmit="handleGeneratePlan(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                    <!-- 1. งบประมาณ ระยะเวลา และจำนวนมื้อ -->
+                    <div class="space-y-4 bg-gradient-to-b from-mint-50/80 to-white p-5 rounded-3xl border border-mint-100">
+                        <h3 class="font-bold text-mint-800 flex items-center gap-2">
+                            <span class="bg-mint-500 text-white w-6 h-6 rounded-full text-xs flex items-center justify-center">1</span>
+                            เงินที่เหลือ & จำนวนมื้อ
+                        </h3>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">เหลือเงินอยู่ทั้งหมด (บาท)</label>
+                            <input type="number" id="input-budget" value="500" min="20" max="100000" required oninput="updateBudgetPreview()"
+                                class="w-full px-4 py-2.5 rounded-2xl border border-mint-200 focus:ring-2 focus:ring-mint-400 focus:border-mint-400 outline-none bg-white font-bold text-xl text-mint-700">
+                            <div class="flex flex-wrap gap-1.5 mt-2">
+                                <button type="button" onclick="setQuickTotalBudget(150)" class="text-xs bg-white border border-mint-200 text-mint-700 px-2.5 py-1 rounded-xl hover:bg-mint-100 transition-colors">150฿</button>
+                                <button type="button" onclick="setQuickTotalBudget(300)" class="text-xs bg-white border border-mint-200 text-mint-700 px-2.5 py-1 rounded-xl hover:bg-mint-100 transition-colors">300฿</button>
+                                <button type="button" onclick="setQuickTotalBudget(500)" class="text-xs bg-white border border-mint-200 text-mint-700 px-2.5 py-1 rounded-xl hover:bg-mint-100 transition-colors">500฿</button>
+                                <button type="button" onclick="setQuickTotalBudget(1000)" class="text-xs bg-white border border-mint-200 text-mint-700 px-2.5 py-1 rounded-xl hover:bg-mint-100 transition-colors">1,000฿</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">ต้องใช้ให้พอ (วัน)</label>
+                                <input type="number" id="input-days" value="3" min="1" max="60" required oninput="updateBudgetPreview()"
+                                    class="w-full px-3 py-2.5 rounded-2xl border border-mint-200 focus:ring-2 focus:ring-mint-400 outline-none bg-white text-sm font-bold text-slate-800">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">กินวันละกี่มื้อ</label>
+                                <select id="input-meal-mode" onchange="updateBudgetPreview()" class="w-full px-2.5 py-2.5 rounded-2xl border border-mint-200 focus:ring-2 focus:ring-mint-400 outline-none bg-white text-sm font-semibold text-slate-700">
+                                    <option value="3" selected>3 มื้อ (เช้า-เที่ยง-เย็น)</option>
+                                    <option value="2_ld">2 มื้อ (เที่ยง-เย็น)</option>
+                                    <option value="2_bd">2 มื้อ (เช้า-เย็น)</option>
+                                    <option value="1">1 มื้อ (มื้อหลัก)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="setQuickDays(1)" class="text-[11px] bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-xl hover:bg-mint-50 hover:text-mint-700 transition-colors">1 วัน</button>
+                            <button type="button" onclick="setQuickDays(3)" class="text-[11px] bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-xl hover:bg-mint-50 hover:text-mint-700 transition-colors">3 วัน</button>
+                            <button type="button" onclick="setQuickDays(5)" class="text-[11px] bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-xl hover:bg-mint-50 hover:text-mint-700 transition-colors">5 วัน</button>
+                            <button type="button" onclick="setQuickDays(7)" class="text-[11px] bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-xl hover:bg-mint-50 hover:text-mint-700 transition-colors">7 วัน</button>
+                            <button type="button" onclick="setQuickDays(15)" class="text-[11px] bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-xl hover:bg-mint-50 hover:text-mint-700 transition-colors">15 วัน</button>
+                            <button type="button" onclick="setQuickDays(30)" class="text-[11px] bg-white border border-slate-200 text-slate-600 px-2.5 py-1 rounded-xl hover:bg-mint-50 hover:text-mint-700 transition-colors">30 วัน</button>
+                        </div>
+
+                        <!-- แสดงผลคำนวณงบเฉลี่ยต่อวันและต่อมื้อแบบ Real-time -->
+                        <div id="budget-daily-preview" class="text-xs font-medium text-mint-800 bg-mint-100/80 p-3 rounded-2xl space-y-1 border border-mint-200/70">
+                            <div class="flex items-center justify-between">
+                                <span>เฉลี่ยใช้วันละ</span>
+                                <span class="font-bold text-sm">166 บาท</span>
+                            </div>
+                            <div class="flex items-center justify-between text-mint-700">
+                                <span>เฉลี่ยตกมื้อละ (รวม 9 มื้อ)</span>
+                                <span class="font-bold">~55 บาท/มื้อ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. ข้อมูลร่างกายเพื่อคำนวณ TDEE -->
+                    <div class="space-y-4 bg-gradient-to-b from-sunny-50/80 to-white p-5 rounded-3xl border border-sunny-200/70">
+                        <h3 class="font-bold text-amber-800 flex items-center gap-2">
+                            <span class="bg-sunny-400 text-amber-950 w-6 h-6 rounded-full text-xs flex items-center justify-center">2</span>
+                            คำนวณพลังงาน (TDEE)
+                        </h3>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">เพศ</label>
+                                <select id="input-gender" class="w-full px-3 py-2.5 rounded-2xl border border-sunny-200 focus:ring-2 focus:ring-sunny-400 outline-none bg-white text-sm">
+                                    <option value="male">ชาย</option>
+                                    <option value="female" selected>หญิง</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">อายุ (ปี)</label>
+                                <input type="number" id="input-age" value="22" min="10" max="90" required
+                                    class="w-full px-3 py-2.5 rounded-2xl border border-sunny-200 focus:ring-2 focus:ring-sunny-400 outline-none bg-white text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">น้ำหนัก (กก.)</label>
+                                <input type="number" id="input-weight" value="58" min="25" max="200" step="0.5" required
+                                    class="w-full px-3 py-2.5 rounded-2xl border border-sunny-200 focus:ring-2 focus:ring-sunny-400 outline-none bg-white text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">ส่วนสูง (ซม.)</label>
+                                <input type="number" id="input-height" value="165" min="100" max="220" required
+                                    class="w-full px-3 py-2.5 rounded-2xl border border-sunny-200 focus:ring-2 focus:ring-sunny-400 outline-none bg-white text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">กิจกรรม / การออกกำลังกาย</label>
+                            <select id="input-activity" class="w-full px-3 py-2.5 rounded-2xl border border-sunny-200 focus:ring-2 focus:ring-sunny-400 outline-none bg-white text-sm">
+                                <option value="1.2">นั่งทำงาน / เดินน้อย</option>
+                                <option value="1.375" selected>ออกกำลังกายเบาๆ (1-3 วัน/สัปดาห์)</option>
+                                <option value="1.55">ออกกำลังกายปานกลาง (3-5 วัน/สัปดาห์)</option>
+                                <option value="1.725">ออกกำลังกายหนัก (6-7 วัน/สัปดาห์)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 3. เงื่อนไขเพิ่มเติม & ปุ่มคำนวณ -->
+                    <div class="space-y-4 bg-gradient-to-b from-coral-50/80 to-white p-5 rounded-3xl border border-coral-200/70 flex flex-col justify-between md:col-span-2 lg:col-span-1">
+                        <div class="space-y-4">
+                            <h3 class="font-bold text-coral-600 flex items-center gap-2">
+                                <span class="bg-coral-400 text-white w-6 h-6 rounded-full text-xs flex items-center justify-center">3</span>
+                                สไตล์การกิน & ตัวกรอง
+                            </h3>
+
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">แหล่งอาหารที่ต้องการ</label>
+                                <select id="input-source" class="w-full px-3 py-2.5 rounded-2xl border border-coral-200 focus:ring-2 focus:ring-coral-400 outline-none bg-white text-sm">
+                                    <option value="all">ทั้งหมด (ผสมผสานให้คุ้มที่สุด)</option>
+                                    <option value="ร้านตามสั่ง">เน้นร้านอาหารตามสั่ง / ร้านทั่วไป</option>
+                                    <option value="ร้านสะดวกซื้อ">เน้นร้านสะดวกซื้อ (ง่าย รวดเร็ว)</option>
+                                    <option value="ทำเอง">เน้นทำเองง่ายๆ (ประหยัดสุด)</option>
+                                </select>
+                            </div>
+
+                            <div class="space-y-2.5 pt-1">
+                                <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
+                                    <input type="checkbox" id="filter-nospicy" class="w-4 h-4 rounded accent-coral-500">
+                                    <span>ไม่กินเผ็ด</span>
+                                </label>
+                                <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
+                                    <input type="checkbox" id="filter-nopork" class="w-4 h-4 rounded accent-coral-500">
+                                    <span>ไม่กินเนื้อหมู</span>
+                                </label>
+                                <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
+                                    <input type="checkbox" id="filter-veggies" class="w-4 h-4 rounded accent-mint-500">
+                                    <span>เน้นเมนูที่มีผัก</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full mt-4 bg-gradient-to-r from-mint-500 to-emerald-600 hover:from-mint-600 hover:to-emerald-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg shadow-mint-200 hover:shadow-xl transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i> จัดสรรแผนอาหารอัจฉริยะ
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 2: SMART MEAL DASHBOARD ==================== -->
+        <section id="page-dashboard" class="page-section hidden fade-in space-y-6">
+            <!-- Header & Controls -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-card p-5 rounded-3xl border border-white shadow-md">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-xl font-bold text-slate-800">แผนอาหารแนะนำของคุณ</h2>
+                        <span id="plan-days-badge" class="text-xs font-semibold bg-mint-100 text-mint-800 px-3 py-1 rounded-full"></span>
+                    </div>
+                    <p id="tdee-info-text" class="text-xs text-slate-500 mt-1"></p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="regenerateAllMeals()" class="px-4 py-2.5 rounded-2xl bg-sunny-100 hover:bg-sunny-200 text-amber-900 text-sm font-semibold transition-all flex items-center gap-1.5">
+                        <i data-lucide="shuffle" class="w-4 h-4"></i> สุ่มชุดใหม่
+                    </button>
+                    <button type="button" onclick="saveCurrentPlanToHistory()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-mint-500 to-emerald-600 hover:from-mint-600 hover:to-emerald-700 text-white text-sm font-semibold shadow-md shadow-mint-200 transition-all flex items-center gap-1.5">
+                        <i data-lucide="bookmark-check" class="w-4 h-4"></i> บันทึกแผนวันนี้
+                    </button>
+                </div>
+            </div>
+
+            <!-- Day Selector Tabs -->
+            <div id="day-selector-container" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Budget Card -->
+                <div class="glass-card p-5 rounded-3xl border border-white shadow-md space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">งบประมาณวันนี้</span>
+                        <span class="w-8 h-8 rounded-xl bg-mint-100 text-mint-600 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                        <span id="dash-spent" class="text-2xl font-bold text-slate-800">0 ฿</span>
+                        <span id="dash-remaining" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-mint-100 text-mint-700">เหลือ 0 ฿</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="dash-budget-bar" class="h-full bg-gradient-to-r from-mint-400 to-mint-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Calories Card -->
+                <div class="glass-card p-5 rounded-3xl border border-white shadow-md space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">พลังงานรวม</span>
+                        <span class="w-8 h-8 rounded-xl bg-coral-100 text-coral-500 flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></span>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                        <span id="dash-calories" class="text-2xl font-bold text-slate-800">0 kcal</span>
+                        <span id="dash-cal-status" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-coral-100 text-coral-600">เหมาะสม</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="dash-cal-bar" class="h-full bg-gradient-to-r from-sunny-400 to-coral-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Nutrition Score Card -->
+                <div class="glass-card p-5 rounded-3xl border border-white shadow-md space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">คะแนนโภชนาการ & ความคุ้มค่า</span>
+                        <span class="w-8 h-8 rounded-xl bg-sunny-100 text-amber-600 flex items-center justify-center"><i data-lucide="award" class="w-4 h-4"></i></span>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                        <span id="dash-score" class="text-2xl font-bold text-slate-800">0.0 / 10</span>
+                        <span id="dash-score-label" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sunny-100 text-amber-700">ดีเยี่ยม</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="dash-score-bar" class="h-full bg-gradient-to-r from-amber-400 to-mint-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Meal Cards Grid -->
+            <div id="meal-cards-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="glass-card p-5 rounded-3xl border border-white shadow-md">
+                    <h3 class="font-bold text-slate-800 text-sm mb-4 flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-4 h-4 text-mint-600"></i> สัดส่วนสารอาหารหลัก (กรัม)
+                    </h3>
+                    <div class="h-64 relative">
+                        <canvas id="macroChart"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card p-5 rounded-3xl border border-white shadow-md">
+                    <h3 class="font-bold text-slate-800 text-sm mb-4 flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-coral-500"></i> เปรียบเทียบราคา & พลังงานแต่ละมื้อ
+                    </h3>
+                    <div class="h-64 relative">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 3: GROUP SPLIT ==================== -->
+        <section id="page-split" class="page-section hidden fade-in space-y-6">
+            <div class="glass-card p-5 md:p-6 rounded-3xl border border-white shadow-md">
+                <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="users" class="w-5 h-5 text-mint-600"></i> ระบบหารค่าอาหารแบบยุติธรรม
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">ใส่ชื่อสมาชิก เพิ่มรายการอาหาร แล้วติ๊กว่าใครกินเมนูไหน ระบบจะคำนวณยอดรายคนและสร้างข้อความสรุปให้ทันที</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Members & Extra Fees -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="glass-card p-5 rounded-3xl border border-white shadow-md space-y-4">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center justify-between">
+                            <span>1. สมาชิกในวง</span>
+                            <span id="split-member-count" class="text-xs font-semibold bg-mint-100 text-mint-700 px-2.5 py-0.5 rounded-full">0 คน</span>
+                        </h3>
+                        <form onsubmit="addSplitMember(event)" class="flex gap-2">
+                            <input type="text" id="split-member-input" placeholder="กรอกชื่อสมาชิกเอง..." required
+                                class="flex-1 px-4 py-2.5 rounded-2xl border border-slate-200 focus:ring-2 focus:ring-mint-400 outline-none text-sm bg-white">
+                            <button type="submit" class="px-4 py-2.5 rounded-2xl bg-mint-500 hover:bg-mint-600 text-white text-sm font-semibold transition-colors whitespace-nowrap">
+                                + เพิ่ม
+                            </button>
+                        </form>
+                        <div id="split-members-list" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-3xl border border-white shadow-md space-y-3">
+                        <h3 class="font-bold text-slate-800 text-sm">ค่าใช้จ่ายเพิ่มเติม (หารเท่ากันทุกคน)</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-600 mb-1">ค่าส่ง / Service (บาท)</label>
+                                <input type="number" id="split-extra-fee" value="0" min="0" oninput="renderSplitSummary()"
+                                    class="w-full px-3 py-2 rounded-2xl border border-slate-200 focus:ring-2 focus:ring-mint-400 outline-none text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-600 mb-1">ส่วนลด / คูปอง (บาท)</label>
+                                <input type="number" id="split-discount" value="0" min="0" oninput="renderSplitSummary()"
+                                    class="w-full px-3 py-2 rounded-2xl border border-slate-200 focus:ring-2 focus:ring-mint-400 outline-none text-sm bg-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Items & Summary -->
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="glass-card p-5 rounded-3xl border border-white shadow-md space-y-4">
+                        <h3 class="font-bold text-slate-800 text-sm">2. รายการอาหารที่สั่ง</h3>
+                        <form onsubmit="addSplitItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                            <input type="text" id="split-item-name" placeholder="ชื่อเมนูอาหาร..." required
+                                class="sm:col-span-6 px-4 py-2.5 rounded-2xl border border-slate-200 focus:ring-2 focus:ring-mint-400 outline-none text-sm bg-white">
+                            <input type="number" id="split-item-price" placeholder="ราคา (บาท)" min="1" required
+                                class="sm:col-span-4 px-4 py-2.5 rounded-2xl border border-slate-200 focus:ring-2 focus:ring-mint-400 outline-none text-sm bg-white">
+                            <button type="submit" class="sm:col-span-2 px-4 py-2.5 rounded-2xl bg-coral-500 hover:bg-coral-600 text-white text-sm font-semibold transition-colors">
+                                เพิ่ม
+                            </button>
+                        </form>
+                        <div id="split-items-list" class="space-y-3"></div>
+                    </div>
+
+                    <div class="glass-card p-5 rounded-3xl border border-mint-200 bg-gradient-to-br from-white to-mint-50/60 shadow-md space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-mint-900 text-sm">3. สรุปยอดที่แต่ละคนต้องจ่าย</h3>
+                            <span id="split-grand-total" class="text-lg font-bold text-mint-700">รวม 0 ฿</span>
+                        </div>
+                        <div id="split-summary-list" class="space-y-2"></div>
+                        <button type="button" onclick="copySplitSummary()" class="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="copy" class="w-4 h-4"></i> คัดลอกข้อความสรุปยอดส่งแชต
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 4: TRACKER ==================== -->
+        <section id="page-tracker" class="page-section hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-card p-5 rounded-3xl border border-white shadow-md">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="calendar-check" class="w-5 h-5 text-mint-600"></i> บันทึกประวัติ & สถิติการออม
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">ติดตามเงินที่ประหยัดได้จากงบค่าอาหารและคะแนนโภชนาการของคุณ</p>
+                </div>
+                <button type="button" onclick="confirmClearHistory()" class="px-4 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition-colors flex items-center gap-1.5 self-start sm:self-auto">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i> ล้างประวัติทั้งหมด
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="glass-card p-5 rounded-3xl border border-white shadow-md">
+                    <p class="text-xs text-slate-500">จำนวนแผนที่บันทึกไว้</p>
+                    <p id="track-total-days" class="text-2xl font-bold text-slate-800 mt-1">0 วัน</p>
+                </div>
+                <div class="glass-card p-5 rounded-3xl border border-white shadow-md">
+                    <p class="text-xs text-slate-500">เงินที่ประหยัดได้สะสม</p>
+                    <p id="track-total-saved" class="text-2xl font-bold text-mint-600 mt-1">0 ฿</p>
+                </div>
+                <div class="glass-card p-5 rounded-3xl border border-white shadow-md">
+                    <p class="text-xs text-slate-500">คะแนนโภชนาการเฉลี่ย</p>
+                    <p id="track-avg-score" class="text-2xl font-bold text-amber-600 mt-1">0.0 / 10</p>
+                </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-3xl border border-white shadow-md">
+                <h3 class="font-bold text-slate-800 text-sm mb-4">รายการแผนอาหารที่บันทึกไว้</h3>
+                <div id="tracker-history-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- ==================== PAGE 5: FOOD DATABASE (ADMIN) ==================== -->
+        <section id="page-admin" class="page-section hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-card p-5 rounded-3xl border border-white shadow-md">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="database" class="w-5 h-5 text-mint-600"></i> คลังเมนูอาหาร
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">เพิ่ม แก้ไข หรือลบเมนูอาหารและราคาให้ตรงกับร้านค้าแถวบ้านของคุณ</p>
+                </div>
+                <button type="button" onclick="confirmResetDatabase()" class="px-4 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5 self-start sm:self-auto">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> คืนค่าเมนูเริ่มต้น
+                </button>
+            </div>
+
+            <!-- Simple Quick Add Form (ช่องว่างสำหรับเพิ่มชื่อเมนูใหม่) -->
+            <div class="glass-card p-5 rounded-3xl border border-white shadow-md space-y-4">
+                <h3 class="font-bold text-slate-800 text-sm">เพิ่มเมนูอาหารใหม่</h3>
+                <form id="admin-add-form" onsubmit="handleAddFood(event)" class="space-y-3">
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="admin-name" placeholder="พิมพ์ชื่อเมนูอาหารใหม่..." required
+                            class="flex-1 px-4 py-3 rounded-2xl border border-mint-200 focus:ring-2 focus:ring-mint-400 outline-none text-sm bg-white">
+                        <button type="submit" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-mint-500 to-emerald-600 hover:from-mint-600 hover:to-emerald-700 text-white text-sm font-bold shadow-md shadow-mint-200 transition-all whitespace-nowrap">
+                            + เพิ่มเมนู
+                        </button>
+                    </div>
+
+                    <!-- Optional Advanced Details Toggle -->
+                    <div>
+                        <button type="button" onclick="toggleAdvancedAdd()" class="text-xs text-mint-700 hover:text-mint-800 font-medium inline-flex items-center gap-1">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> กำหนดรายละเอียดเพิ่มเติม (ราคา / มื้อ / แคลอรี) — ไม่บังคับ
+                        </button>
+                        <div id="admin-advanced-fields" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 pt-3 border-t border-slate-100">
+                            <div>
+                                <label class="block text-[11px] text-slate-500 mb-1">มื้ออาหาร</label>
+                                <select id="admin-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                                    <option value="เช้า">เช้า</option>
+                                    <option value="กลางวัน" selected>กลางวัน</option>
+                                    <option value="เย็น">เย็น</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-500 mb-1">ราคา (บาท)</label>
+                                <input type="number" id="admin-price" placeholder="เช่น 50" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-500 mb-1">แคลอรี (kcal)</label>
+                                <input type="number" id="admin-calories" placeholder="อัตโนมัติ" min="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-500 mb-1">แหล่งอาหาร</label>
+                                <select id="admin-source" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                                    <option value="ร้านตามสั่ง">ร้านตามสั่ง</option>
+                                    <option value="ร้านสะดวกซื้อ">ร้านสะดวกซื้อ</option>
+                                    <option value="ทำเอง">ทำเอง</option>
+                                </select>
+                            </div>
+                            <div class="col-span-2 sm:col-span-4 flex flex-wrap gap-4 pt-1">
+                                <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                                    <input type="checkbox" id="admin-veggies" checked class="accent-mint-500"> มีผัก
+                                </label>
+                                <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                                    <input type="checkbox" id="admin-spicy" class="accent-coral-500"> รสเผ็ด
+                                </label>
+                                <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                                    <input type="checkbox" id="admin-pork" class="accent-coral-500"> มีเนื้อหมู
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Food List Table -->
+            <div class="glass-card p-5 rounded-3xl border border-white shadow-md space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-800 text-sm">รายการเมนูทั้งหมด (<span id="admin-total-count">0</span> เมนู)</h3>
+                    <input type="text" id="admin-search" oninput="renderAdminTable()" placeholder="ค้นหาชื่อเมนู..."
+                        class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:ring-2 focus:ring-mint-400 outline-none">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-100 text-xs text-slate-500">
+                                <th class="py-2.5 px-3">เมนูอาหาร</th>
+                                <th class="py-2.5 px-3">มื้อ</th>
+                                <th class="py-2.5 px-3">ราคา</th>
+                                <th class="py-2.5 px-3">พลังงาน</th>
+                                <th class="py-2.5 px-3">แหล่งที่มา</th>
+                                <th class="py-2.5 px-3 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-food-tbody" class="divide-y divide-slate-100/80"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 glass-card border-t border-slate-200/80 px-2 py-2 flex justify-around items-center">
+        <button type="button" id="mnav-home" onclick="switchTab('home')" class="mnav-btn flex flex-col items-center gap-0.5 text-mint-600 px-3 py-1 rounded-xl">
+            <i data-lucide="calculator" class="w-5 h-5"></i><span class="text-[10px] font-medium">คำนวณ</span>
+        </button>
+        <button type="button" id="mnav-dashboard" onclick="switchTab('dashboard')" class="mnav-btn flex flex-col items-center gap-0.5 text-slate-500 px-3 py-1 rounded-xl">
+            <i data-lucide="sparkles" class="w-5 h-5"></i><span class="text-[10px] font-medium">แผนอาหาร</span>
+        </button>
+        <button type="button" id="mnav-split" onclick="switchTab('split')" class="mnav-btn flex flex-col items-center gap-0.5 text-slate-500 px-3 py-1 rounded-xl">
+            <i data-lucide="users" class="w-5 h-5"></i><span class="text-[10px] font-medium">หารค่าข้าว</span>
+        </button>
+        <button type="button" id="mnav-tracker" onclick="switchTab('tracker')" class="mnav-btn flex flex-col items-center gap-0.5 text-slate-500 px-3 py-1 rounded-xl">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i><span class="text-[10px] font-medium">บันทึก</span>
+        </button>
+        <button type="button" id="mnav-admin" onclick="switchTab('admin')" class="mnav-btn flex flex-col items-center gap-0.5 text-slate-500 px-3 py-1 rounded-xl">
+            <i data-lucide="database" class="w-5 h-5"></i><span class="text-[10px] font-medium">คลังเมนู</span>
+        </button>
+    </nav>
+
+    <!-- ==================== EDIT FOOD MODAL ==================== -->
+    <div id="edit-food-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800">แก้ไขเมนูอาหาร</h3>
+                <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveEditedFood(event)" class="space-y-3">
+                <input type="hidden" id="edit-id">
+                <div>
+                    <label class="block text-xs text-slate-600 mb-1">ชื่อเมนู</label>
+                    <input type="text" id="edit-name" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-600 mb-1">มื้ออาหาร</label>
+                        <select id="edit-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                            <option value="เช้า">เช้า</option>
+                            <option value="กลางวัน">กลางวัน</option>
+                            <option value="เย็น">เย็น</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-600 mb-1">ราคา (บาท)</label>
+                        <input type="number" id="edit-price" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-600 mb-1">แคลอรี (kcal)</label>
+                        <input type="number" id="edit-calories" min="10" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-600 mb-1">แหล่งอาหาร</label>
+                        <select id="edit-source" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                            <option value="ร้านตามสั่ง">ร้านตามสั่ง</option>
+                            <option value="ร้านสะดวกซื้อ">ร้านสะดวกซื้อ</option>
+                            <option value="ทำเอง">ทำเอง</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-sm font-medium">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-mint-500 hover:bg-mint-600 text-white text-sm font-semibold">บันทึกการแก้ไข</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CONFIRM MODAL (NO alert/confirm) ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 fade-in text-center">
+            <div class="w-12 h-12 rounded-2xl bg-coral-100 text-coral-500 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirm-modal-title" class="font-bold text-slate-800 text-lg">ยืนยันการทำรายการ</h3>
+            <p id="confirm-modal-msg" class="text-sm text-slate-500"></p>
+            <div class="flex gap-2 justify-center pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">ยกเลิก</button>
+                <button type="button" id="confirm-modal-ok" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        /**
+         * 1. MOCK DATABASE (ฐานข้อมูลเมนูอาหารไทยยอดนิยม 27 เมนู)
+         */
+        const DEFAULT_FOODS = [
+            // มื้อเช้า (9 เมนู)
+            { id: 1, name: 'โจ๊กหมูใส่ไข่', category: 'เช้า', price: 40, calories: 320, protein: 18, carbs: 42, fat: 8, has_veggies: true, is_spicy: false, has_pork: true, source: 'ร้านตามสั่ง', emoji: '🥣' },
+            { id: 2, name: 'ข้าวต้มปลา', category: 'เช้า', price: 45, calories: 290, protein: 22, carbs: 38, fat: 5, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🍲' },
+            { id: 3, name: 'แซนด์วิชอกไก่ไข่ต้ม + นมถั่วเหลือง', category: 'เช้า', price: 42, calories: 360, protein: 24, carbs: 40, fat: 10, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านสะดวกซื้อ', emoji: '🥪' },
+            { id: 4, name: 'ข้าวเหนียวหมูปิ้ง 3 ไม้', category: 'เช้า', price: 35, calories: 410, protein: 19, carbs: 52, fat: 14, has_veggies: false, is_spicy: false, has_pork: true, source: 'ร้านตามสั่ง', emoji: '🍢' },
+            { id: 5, name: 'ไข่ต้ม 2 ฟอง + ขนมปังโฮลวีต', category: 'เช้า', price: 28, calories: 310, protein: 18, carbs: 34, fat: 11, has_veggies: false, is_spicy: false, has_pork: false, source: 'ทำเอง', emoji: '🥚' },
+            { id: 6, name: 'ข้าวโอ๊ตนมสด + กล้วยหอม', category: 'เช้า', price: 30, calories: 340, protein: 12, carbs: 58, fat: 7, has_veggies: false, is_spicy: false, has_pork: false, source: 'ทำเอง', emoji: '🍌' },
+            { id: 7, name: 'ซาลาเปาไส้ไก่ 2 ลูก + นมจืด', category: 'เช้า', price: 38, calories: 390, protein: 16, carbs: 55, fat: 11, has_veggies: false, is_spicy: false, has_pork: false, source: 'ร้านสะดวกซื้อ', emoji: '🥟' },
+            { id: 8, name: 'เกาเหลาเลือดหมู + ข้าวเปล่า', category: 'เช้า', price: 50, calories: 370, protein: 25, carbs: 44, fat: 10, has_veggies: true, is_spicy: false, has_pork: true, source: 'ร้านตามสั่ง', emoji: '🍜' },
+            { id: 9, name: 'ข้าวไข่ข้นอกไก่', category: 'เช้า', price: 35, calories: 390, protein: 26, carbs: 45, fat: 12, has_veggies: true, is_spicy: false, has_pork: false, source: 'ทำเอง', emoji: '🍳' },
+
+            // มื้อกลางวัน (9 เมนู)
+            { id: 10, name: 'ข้าวกะเพราไก่ไข่ดาว', category: 'กลางวัน', price: 55, calories: 620, protein: 30, carbs: 70, fat: 22, has_veggies: true, is_spicy: true, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🍛' },
+            { id: 11, name: 'ก๋วยเตี๋ยวเส้นเล็กน้ำใสไก่ฉีก', category: 'กลางวัน', price: 45, calories: 420, protein: 24, carbs: 56, fat: 10, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🍜' },
+            { id: 12, name: 'ข้าวไข่เจียวทรงเครื่องใส่ผัก', category: 'กลางวัน', price: 35, calories: 510, protein: 16, carbs: 58, fat: 24, has_veggies: true, is_spicy: false, has_pork: false, source: 'ทำเอง', emoji: '🍳' },
+            { id: 13, name: 'ข้าวมันไก่ต้มไม่เอาหนัง', category: 'กลางวัน', price: 50, calories: 520, protein: 28, carbs: 66, fat: 15, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🍗' },
+            { id: 14, name: 'ข้าวผัดหมูใส่ไข่', category: 'กลางวัน', price: 50, calories: 580, protein: 22, carbs: 72, fat: 21, has_veggies: true, is_spicy: false, has_pork: true, source: 'ร้านตามสั่ง', emoji: '🍚' },
+            { id: 15, name: 'ข้าวอกไก่พริกไทยดำ + ไข่ออนเซ็น', category: 'กลางวัน', price: 59, calories: 480, protein: 34, carbs: 58, fat: 11, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านสะดวกซื้อ', emoji: '🍱' },
+            { id: 16, name: 'ผัดซีอิ๊วไก่ใส่คะน้า', category: 'กลางวัน', price: 50, calories: 560, protein: 24, carbs: 68, fat: 20, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🍝' },
+            { id: 17, name: 'มาม่าต้มยำใส่ไข่ + ผักกาดขาว + อกไก่', category: 'กลางวัน', price: 32, calories: 470, protein: 24, carbs: 56, fat: 16, has_veggies: true, is_spicy: true, has_pork: false, source: 'ทำเอง', emoji: '🍲' },
+            { id: 18, name: 'ข้าวราดผัดผักบุ้ง + ปลาทูทอด', category: 'กลางวัน', price: 45, calories: 490, protein: 25, carbs: 60, fat: 16, has_veggies: true, is_spicy: true, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🐟' },
+
+            // มื้อเย็น (9 เมนู)
+            { id: 19, name: 'สุกี้น้ำไก่รวมผัก', category: 'เย็น', price: 50, calories: 380, protein: 28, carbs: 42, fat: 9, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🥘' },
+            { id: 20, name: 'ส้มตำไทย + อกไก่ย่าง + ข้าวเหนียว', category: 'เย็น', price: 65, calories: 460, protein: 32, carbs: 58, fat: 10, has_veggies: true, is_spicy: true, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🥗' },
+            { id: 21, name: 'แกงจืดเต้าหู้หมูสับตำลึง + ข้าวสวย', category: 'เย็น', price: 45, calories: 390, protein: 24, carbs: 50, fat: 10, has_veggies: true, is_spicy: false, has_pork: true, source: 'ร้านตามสั่ง', emoji: '🍲' },
+            { id: 22, name: 'สลัดอกไก่ไข่ต้มน้ำสลัดงาญี่ปุ่น', category: 'เย็น', price: 55, calories: 350, protein: 28, carbs: 26, fat: 14, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านสะดวกซื้อ', emoji: '🥗' },
+            { id: 23, name: 'ข้าวต้มกุ๊ย + ผัดผักบุ้ง + ไข่เค็ม', category: 'เย็น', price: 45, calories: 410, protein: 16, carbs: 62, fat: 11, has_veggies: true, is_spicy: false, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🥣' },
+            { id: 24, name: 'ปลากระป๋องยำสมุนไพร + ข้าวสวย', category: 'เย็น', price: 32, calories: 420, protein: 22, carbs: 56, fat: 12, has_veggies: true, is_spicy: true, has_pork: false, source: 'ทำเอง', emoji: '🐟' },
+            { id: 25, name: 'ไข่ตุ๋นไมโครเวฟใส่ผัก + ข้าวสวย', category: 'เย็น', price: 28, calories: 370, protein: 18, carbs: 52, fat: 10, has_veggies: true, is_spicy: false, has_pork: false, source: 'ทำเอง', emoji: '🍮' },
+            { id: 26, name: 'ยำวุ้นเส้นอกไก่ใส่เห็ด', category: 'เย็น', price: 50, calories: 340, protein: 24, carbs: 46, fat: 6, has_veggies: true, is_spicy: true, has_pork: false, source: 'ร้านตามสั่ง', emoji: '🥗' },
+            { id: 27, name: 'อกไก่นุ่ม + ข้าวไรซ์เบอร์รี + น้ำพริก', category: 'เย็น', price: 58, calories: 430, protein: 35, carbs: 54, fat: 7, has_veggies: true, is_spicy: true, has_pork: false, source: 'ร้านสะดวกซื้อ', emoji: '🍱' }
+        ];
+
+        // Storage Helpers
+        function loadFoodDatabase() {
+            try {
+                const raw = localStorage.getItem('finmeal_foods_v2');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_FOODS));
+        }
+
+        function saveFoodDatabase() {
+            try { localStorage.setItem('finmeal_foods_v2', JSON.stringify(foodDatabase)); } catch (e) {}
+        }
+
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem('finmeal_history_v2');
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return [];
+        }
+
+        function saveHistory() {
+            try { localStorage.setItem('finmeal_history_v2', JSON.stringify(savedHistory)); } catch (e) {}
+        }
+
+        // Application State
+        let foodDatabase = loadFoodDatabase();
+        let savedHistory = loadHistory();
+        let currentPlan = {
+            totalBudget: 500,
+            dailyBudget: 166,
+            days: 3,
+            mealMode: '3',
+            mealsPerDay: 3,
+            targetTDEE: 1800,
+            filters: { source: 'all', noSpicy: false, noPork: false, onlyVeggies: false },
+            schedule: [],
+            selectedDayIndex: 0
+        };
+
+        // Group Split State (เริ่มต้นว่างทั้งหมด ให้ผู้ใช้กรอกชื่อเอง)
+        let splitMembers = [];
+        let splitItems = [];
+
+        // Chart Instances
+        let macroChartInstance = null;
+        let expenseChartInstance = null;
+
+        // Confirm Modal Callback
+        let confirmCallback = null;
+
+        /**
+         * 2. UI HELPERS (Toast, Modal, Navigation)
+         */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-500' : 'bg-slate-800';
+            toast.className = `${bg} text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-lg fade-in pointer-events-auto flex items-center gap-2`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function openConfirmModal(title, msg, onConfirm) {
+            document.getElementById('confirm-modal-title').innerText = title;
+            document.getElementById('confirm-modal-msg').innerText = msg;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-modal-ok').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+        });
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`page-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            // Desktop nav active state
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('nav-pill-active'));
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            if (activeBtn) activeBtn.classList.add('nav-pill-active');
+
+            // Mobile nav active state
+            document.querySelectorAll('.mnav-btn').forEach(btn => {
+                btn.classList.remove('text-mint-600');
+                btn.classList.add('text-slate-500');
+            });
+            const activeMBtn = document.getElementById(`mnav-${tabName}`);
+            if (activeMBtn) {
+                activeMBtn.classList.remove('text-slate-500');
+                activeMBtn.classList.add('text-mint-600');
+            }
+
+            if (tabName === 'dashboard') renderDashboard();
+            if (tabName === 'split') renderSplitPage();
+            if (tabName === 'tracker') renderTrackerPage();
+            if (tabName === 'admin') renderAdminTable();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * 3. BUDGET & MEAL MODE HELPERS
+         */
+        function getMealSlots(mealMode = '3') {
+            const allSlots = {
+                breakfast: { key: 'breakfast', label: 'เช้า', title: 'มื้อเช้า', badgeColor: 'bg-sunny-100 text-amber-700', time: '07:00 - 09:00 น.' },
+                lunch: { key: 'lunch', label: 'กลางวัน', title: 'มื้อกลางวัน', badgeColor: 'bg-coral-100 text-coral-600', time: '11:30 - 13:30 น.' },
+                dinner: { key: 'dinner', label: 'เย็น', title: 'มื้อเย็น', badgeColor: 'bg-mint-100 text-mint-700', time: '17:30 - 19:30 น.' }
+            };
+
+            if (mealMode === '1') {
+                return [{ ...allSlots.lunch, title: 'มื้อหลักของวัน', time: 'กินวันละ 1 มื้อ', ratio: 1.0 }];
+            }
+            if (mealMode === '2_ld') {
+                return [
+                    { ...allSlots.lunch, ratio: 0.55 },
+                    { ...allSlots.dinner, ratio: 0.45 }
+                ];
+            }
+            if (mealMode === '2_bd') {
+                return [
+                    { ...allSlots.breakfast, ratio: 0.45 },
+                    { ...allSlots.dinner, ratio: 0.55 }
+                ];
+            }
+            return [
+                { ...allSlots.breakfast, ratio: 0.25 },
+                { ...allSlots.lunch, ratio: 0.40 },
+                { ...allSlots.dinner, ratio: 0.35 }
+            ];
+        }
+
+        function setQuickTotalBudget(amount) {
+            document.getElementById('input-budget').value = amount;
+            updateBudgetPreview();
+        }
+
+        function setQuickDays(days) {
+            document.getElementById('input-days').value = days;
+            updateBudgetPreview();
+        }
+
+        function updateBudgetPreview() {
+            const total = parseFloat(document.getElementById('input-budget').value) || 0;
+            const days = Math.max(1, parseInt(document.getElementById('input-days').value) || 1);
+            const mealMode = document.getElementById('input-meal-mode')?.value || '3';
+            const slots = getMealSlots(mealMode);
+            const mealsPerDay = slots.length;
+            const totalMeals = days * mealsPerDay;
+
+            const daily = Math.floor(total / days);
+            const perMeal = Math.floor(total / totalMeals);
+            const previewEl = document.getElementById('budget-daily-preview');
+
+            if (perMeal < 25) {
+                previewEl.className = 'text-xs font-medium text-coral-600 bg-coral-100/80 p-3 rounded-2xl space-y-1 border border-coral-200';
+                previewEl.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span>เฉลี่ยใช้วันละ</span>
+                        <span class="font-bold text-sm">${daily.toLocaleString()} บาท</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span>เฉลี่ยตกมื้อละ (รวม ${totalMeals} มื้อ)</span>
+                        <span class="font-bold">~${perMeal.toLocaleString()} บาท/มื้อ</span>
+                    </div>
+                    <p class="text-[11px] pt-1 border-t border-coral-200/70">⚠️ งบต่อมื้อค่อนข้างจำกัด ลองลดจำนวนมื้อหรือเน้นเมนูทำเอง</p>
+                `;
+            } else {
+                previewEl.className = 'text-xs font-medium text-mint-800 bg-mint-100/80 p-3 rounded-2xl space-y-1 border border-mint-200/70';
+                previewEl.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span>เฉลี่ยใช้วันละ</span>
+                        <span class="font-bold text-sm">${daily.toLocaleString()} บาท</span>
+                    </div>
+                    <div class="flex items-center justify-between text-mint-700">
+                        <span>เฉลี่ยตกมื้อละ (รวม ${totalMeals} มื้อ)</span>
+                        <span class="font-bold">~${perMeal.toLocaleString()} บาท/มื้อ</span>
+                    </div>
+                `;
+            }
+        }
+
+        /**
+         * 4. CORE ALGORITHM: คำนวณ TDEE (Mifflin-St Jeor) & Constraint-Based Meal Optimization
+         */
+        function calculateTDEE(gender, weight, height, age, activity) {
+            let bmr = (10 * weight) + (6.25 * height) - (5 * age);
+            bmr = gender === 'male' ? bmr + 5 : bmr - 161;
+            return Math.round(bmr * activity);
+        }
+
+        function getFilteredFoods(categoryLabel, filters) {
+            return foodDatabase.filter(food => {
+                if (food.category !== categoryLabel) return false;
+                if (filters.source !== 'all' && food.source !== filters.source) return false;
+                if (filters.noSpicy && food.is_spicy) return false;
+                if (filters.noPork && food.has_pork) return false;
+                if (filters.onlyVeggies && !food.has_veggies) return false;
+                return true;
+            });
+        }
+
+        function optimizeSingleDayMeals(dailyBudget, targetTDEE, filters, excludeIds = [], mealMode = '3') {
+            const categories = getMealSlots(mealMode);
+            let selectedMeals = {};
+            let remainingBudget = dailyBudget;
+
+            categories.forEach((cat, idx) => {
+                let pool = getFilteredFoods(cat.label, filters);
+                if (pool.length === 0) pool = foodDatabase.filter(f => f.category === cat.label);
+                if (pool.length === 0) pool = [...foodDatabase];
+
+                const nonExcluded = pool.filter(f => !excludeIds.includes(f.id));
+                if (nonExcluded.length > 0) pool = nonExcluded;
+
+                const isLastMeal = idx === categories.length - 1;
+                const mealMaxBudget = isLastMeal ? Math.max(25, remainingBudget) : Math.max(25, dailyBudget * cat.ratio * 1.15);
+                const mealTargetCal = targetTDEE * cat.ratio;
+
+                let affordable = pool.filter(f => f.price <= mealMaxBudget);
+                if (affordable.length === 0) {
+                    const sortedByPrice = [...pool].sort((a, b) => a.price - b.price);
+                    affordable = [sortedByPrice[0]];
+                }
+
+                const scored = affordable.map(food => {
+                    const calDiff = Math.abs(food.calories - mealTargetCal);
+                    const calScore = Math.max(0, 100 - (calDiff / 5));
+                    const proteinBonus = food.protein * 1.5;
+                    const veggieBonus = food.has_veggies ? 20 : 0;
+                    const randomJitter = Math.random() * 35;
+                    return { food, score: calScore + proteinBonus + veggieBonus + randomJitter };
+                });
+
+                scored.sort((a, b) => b.score - a.score);
+                const chosen = scored[0].food;
+                selectedMeals[cat.key] = chosen;
+                remainingBudget -= chosen.price;
+            });
+
+            return selectedMeals;
+        }
+
+        function handleGeneratePlan(e) {
+            e.preventDefault();
+            const totalBudget = parseFloat(document.getElementById('input-budget').value);
+            const days = parseInt(document.getElementById('input-days').value);
+            const mealMode = document.getElementById('input-meal-mode').value || '3';
+            const mealsPerDay = getMealSlots(mealMode).length;
+            const gender = document.getElementById('input-gender').value;
+            const age = parseInt(document.getElementById('input-age').value);
+            const weight = parseFloat(document.getElementById('input-weight').value);
+            const height = parseFloat(document.getElementById('input-height').value);
+            const activity = parseFloat(document.getElementById('input-activity').value);
+
+            if (isNaN(totalBudget) || totalBudget < 20) {
+                showToast('กรุณากรอกจำนวนเงินที่เหลืออย่างน้อย 20 บาท', 'error');
+                return;
+            }
+            if (isNaN(days) || days < 1 || days > 60) {
+                showToast('กรุณาระบุจำนวนวันระหว่าง 1 - 60 วัน', 'error');
+                return;
+            }
+
+            const filters = {
+                source: document.getElementById('input-source').value,
+                noSpicy: document.getElementById('filter-nospicy').checked,
+                noPork: document.getElementById('filter-nopork').checked,
+                onlyVeggies: document.getElementById('filter-veggies').checked
+            };
+
+            const dailyBudget = Math.floor(totalBudget / days);
+            const targetTDEE = calculateTDEE(gender, weight, height, age, activity);
+
+            currentPlan = {
+                totalBudget,
+                dailyBudget,
+                days,
+                mealMode,
+                mealsPerDay,
+                targetTDEE,
+                filters,
+                schedule: [],
+                selectedDayIndex: 0
+            };
+
+            for (let i = 0; i < days; i++) {
+                currentPlan.schedule.push(optimizeSingleDayMeals(dailyBudget, targetTDEE, filters, [], mealMode));
+            }
+
+            document.getElementById('mobile-budget-badge').innerText = `งบ: ${dailyBudget}฿/วัน (${mealsPerDay} มื้อ)`;
+            switchTab('dashboard');
+            showToast(`จัดสรรแผน ${days} วัน (วันละ ${mealsPerDay} มื้อ) เรียบร้อยแล้ว!`);
+        }
+
+        function regenerateAllMeals() {
+            const currentMeals = currentPlan.schedule[currentPlan.selectedDayIndex];
+            const excludeIds = currentMeals ? Object.values(currentMeals).map(m => m.id) : [];
+            currentPlan.schedule[currentPlan.selectedDayIndex] = optimizeSingleDayMeals(
+                currentPlan.dailyBudget,
+                currentPlan.targetTDEE,
+                currentPlan.filters,
+                excludeIds,
+                currentPlan.mealMode
+            );
+            renderDashboard();
+            showToast('สุ่มจัดชุดเมนูใหม่ให้เรียบร้อย!');
+        }
+
+        function rerollSingleMeal(mealKey) {
+            const dayMeals = currentPlan.schedule[currentPlan.selectedDayIndex];
+            const currentMeal = dayMeals[mealKey];
+            const categoryMap = { breakfast: 'เช้า', lunch: 'กลางวัน', dinner: 'เย็น' };
+            const targetCat = categoryMap[mealKey];
+
+            let otherMealsCost = 0;
+            Object.keys(dayMeals).forEach(k => {
+                if (k !== mealKey && dayMeals[k]) otherMealsCost += dayMeals[k].price;
+            });
+
+            const maxAllowedPrice = Math.max(25, currentPlan.dailyBudget - otherMealsCost);
+
+            let pool = getFilteredFoods(targetCat, currentPlan.filters).filter(f => f.id !== currentMeal.id);
+            if (pool.length === 0) {
+                pool = foodDatabase.filter(f => f.category === targetCat && f.id !== currentMeal.id);
+            }
+            if (pool.length === 0) {
+                showToast(`ไม่มีเมนูอื่นในหมวดมื้อ${targetCat}ให้เปลี่ยนแล้ว`, 'error');
+                return;
+            }
+
+            let validPool = pool.filter(f => f.price <= maxAllowedPrice);
+            if (validPool.length === 0) validPool = pool;
+
+            const randomFood = validPool[Math.floor(Math.random() * validPool.length)];
+            dayMeals[mealKey] = randomFood;
+
+            renderDashboard();
+            showToast(`เปลี่ยนมื้อ${targetCat}เป็น "${randomFood.name}" แล้ว`);
+        }
+
+        function calculateNutritionScore(meals, dailyBudget, targetTDEE) {
+            const list = Object.values(meals).filter(Boolean);
+            const mealCount = Math.max(1, list.length);
+            const totalSpent = list.reduce((sum, m) => sum + m.price, 0);
+            const totalCal = list.reduce((sum, m) => sum + m.calories, 0);
+            const totalProtein = list.reduce((sum, m) => sum + m.protein, 0);
+            const veggieMealsCount = list.filter(m => m.has_veggies).length;
+
+            let score = 5.0;
+            if (totalSpent <= dailyBudget) score += 2.0;
+            else if (totalSpent <= dailyBudget + 15) score += 1.0;
+
+            const calRatio = totalCal / targetTDEE;
+            if (calRatio >= 0.70 && calRatio <= 1.15) score += 1.5;
+            else if (calRatio >= 0.45) score += 0.8;
+
+            const targetProtein = mealCount === 1 ? 25 : (mealCount === 2 ? 42 : 55);
+            if (totalProtein >= targetProtein) score += 1.0;
+            else if (totalProtein >= targetProtein * 0.7) score += 0.5;
+
+            score += (veggieMealsCount / mealCount) * 0.5;
+            return Math.min(10, Math.max(1, score)).toFixed(1);
+        }
+
+        /**
+         * 5. RENDER DASHBOARD & CHARTS
+         */
+        function renderDashboard() {
+            if (currentPlan.schedule.length === 0) {
+                currentPlan.schedule.push(optimizeSingleDayMeals(currentPlan.dailyBudget, currentPlan.targetTDEE, currentPlan.filters, [], currentPlan.mealMode));
+            }
+
+            const dayIndex = currentPlan.selectedDayIndex;
+            const meals = currentPlan.schedule[dayIndex];
+            const slots = getMealSlots(currentPlan.mealMode);
+            const mealList = slots
+                .filter(slot => meals[slot.key])
+                .map(slot => ({ ...slot, data: meals[slot.key] }));
+
+            const spent = mealList.reduce((acc, item) => acc + item.data.price, 0);
+            const remaining = currentPlan.dailyBudget - spent;
+            const totalCal = mealList.reduce((acc, item) => acc + item.data.calories, 0);
+            const totalProtein = mealList.reduce((acc, item) => acc + item.data.protein, 0);
+            const totalCarbs = mealList.reduce((acc, item) => acc + item.data.carbs, 0);
+            const totalFat = mealList.reduce((acc, item) => acc + item.data.fat, 0);
+            const score = parseFloat(calculateNutritionScore(meals, currentPlan.dailyBudget, currentPlan.targetTDEE));
+            const perMealAvg = Math.floor(currentPlan.dailyBudget / Math.max(1, mealList.length));
+
+            document.getElementById('plan-days-badge').innerText = `แผน ${currentPlan.days} วัน • วันละ ${mealList.length} มื้อ (งบ ${currentPlan.dailyBudget.toLocaleString()}฿/วัน | ~${perMealAvg}฿/มื้อ)`;
+            document.getElementById('tdee-info-text').innerText = `งบรวมทั้งหมด ${currentPlan.totalBudget.toLocaleString()}฿ • พลังงานเป้าหมาย (TDEE): ~${currentPlan.targetTDEE.toLocaleString()} kcal/วัน`;
+
+            // Day Selector
+            const dayContainer = document.getElementById('day-selector-container');
+            if (currentPlan.days > 1) {
+                dayContainer.innerHTML = Array.from({ length: currentPlan.days }, (_, i) => `
+                    <button type="button" onclick="selectPlanDay(${i})"
+                        class="px-4 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap transition-all ${i === dayIndex ? 'bg-mint-500 text-white shadow-md shadow-mint-200' : 'bg-white text-slate-600 border border-slate-200 hover:bg-mint-50'}">
+                        วันที่ ${i + 1}
+                    </button>
+                `).join('');
+            } else {
+                dayContainer.innerHTML = '';
+            }
+
+            // Summary Cards
+            document.getElementById('dash-spent').innerText = `${spent.toLocaleString()} ฿`;
+            const remEl = document.getElementById('dash-remaining');
+            if (remaining >= 0) {
+                remEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-mint-100 text-mint-700';
+                remEl.innerText = `เหลือ ${remaining.toLocaleString()} ฿`;
+            } else {
+                remEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-600';
+                remEl.innerText = `เกินงบ ${Math.abs(remaining).toLocaleString()} ฿`;
+            }
+            const budgetPct = Math.min(100, Math.round((spent / Math.max(1, currentPlan.dailyBudget)) * 100));
+            document.getElementById('dash-budget-bar').style.width = `${budgetPct}%`;
+
+            document.getElementById('dash-calories').innerText = `${totalCal.toLocaleString()} kcal`;
+            const calPct = Math.min(100, Math.round((totalCal / Math.max(1, currentPlan.targetTDEE)) * 100));
+            document.getElementById('dash-cal-bar').style.width = `${calPct}%`;
+            const calStatus = document.getElementById('dash-cal-status');
+            if (calPct < 60) {
+                calStatus.innerText = 'ค่อนข้างน้อย';
+                calStatus.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700';
+            } else if (calPct <= 115) {
+                calStatus.innerText = 'พอดีร่างกาย';
+                calStatus.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-mint-100 text-mint-700';
+            } else {
+                calStatus.innerText = 'สูงกว่าเป้า';
+                calStatus.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-coral-100 text-coral-600';
+            }
+
+            document.getElementById('dash-score').innerText = `${score.toFixed(1)} / 10`;
+            document.getElementById('dash-score-bar').style.width = `${score * 10}%`;
+            document.getElementById('dash-score-label').innerText = score >= 8.5 ? 'ยอดเยี่ยม' : (score >= 7 ? 'ดีมาก' : 'พอใช้ได้');
+
+            // Meal Cards Grid
+            const grid = document.getElementById('meal-cards-grid');
+            if (mealList.length === 1) {
+                grid.className = 'grid grid-cols-1 max-w-lg mx-auto gap-5';
+            } else if (mealList.length === 2) {
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto gap-5';
+            } else {
+                grid.className = 'grid grid-cols-1 lg:grid-cols-3 gap-5';
+            }
+
+            grid.innerHTML = mealList.map(item => {
+                const f = item.data;
+                return `
+                    <div class="glass-card rounded-3xl p-5 border border-white shadow-md hover:shadow-lg transition-all flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold px-3 py-1 rounded-full ${item.badgeColor}">${item.title}</span>
+                                <span class="text-[11px] text-slate-400">${item.time}</span>
+                            </div>
+
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-mint-50 to-sunny-50 border border-mint-100 flex items-center justify-center text-3xl shrink-0">
+                                    ${f.emoji || '🍽️'}
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="font-bold text-slate-800 text-base leading-snug">${escapeHtml(f.name)}</h4>
+                                    <div class="flex flex-wrap gap-1.5 mt-1">
+                                        <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">${escapeHtml(f.source)}</span>
+                                        ${f.has_veggies ? '<span class="text-[11px] bg-mint-100 text-mint-700 px-2 py-0.5 rounded-lg">🥬 มีผัก</span>' : ''}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <div class="bg-mint-50/70 rounded-2xl p-2.5 text-center">
+                                    <p class="text-[11px] text-slate-500">ราคา</p>
+                                    <p class="font-bold text-mint-700 text-base">${f.price} ฿</p>
+                                </div>
+                                <div class="bg-coral-50/70 rounded-2xl p-2.5 text-center">
+                                    <p class="text-[11px] text-slate-500">พลังงาน</p>
+                                    <p class="font-bold text-coral-600 text-base">${f.calories} kcal</p>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between text-[11px] text-slate-500 px-1">
+                                <span>โปรตีน <strong class="text-slate-700">${f.protein}g</strong></span>
+                                <span>คาร์บ <strong class="text-slate-700">${f.carbs}g</strong></span>
+                                <span>ไขมัน <strong class="text-slate-700">${f.fat}g</strong></span>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="rerollSingleMeal('${item.key}')"
+                            class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-mint-100 hover:text-mint-800 text-slate-700 text-xs font-semibold transition-all flex items-center justify-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> สุ่มเปลี่ยนเมนูนี้ (Re-roll)
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+            if (!document.getElementById('page-dashboard').classList.contains('hidden')) {
+                updateCharts(totalProtein, totalCarbs, totalFat, mealList);
+            }
+        }
+
+        function selectPlanDay(idx) {
+            currentPlan.selectedDayIndex = idx;
+            renderDashboard();
+        }
+
+        function updateCharts(protein, carbs, fat, mealList) {
+            const ctxMacro = document.getElementById('macroChart').getContext('2d');
+            if (macroChartInstance) macroChartInstance.destroy();
+
+            macroChartInstance = new Chart(ctxMacro, {
+                type: 'doughnut',
+                data: {
+                    labels: [`โปรตีน (${protein}g)`, `คาร์โบไฮเดรต (${carbs}g)`, `ไขมัน (${fat}g)`],
+                    datasets: [{
+                        data: [protein, carbs, fat],
+                        backgroundColor: ['#10b981', '#fb923c', '#38bdf8'],
+                        borderWidth: 3,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Prompt' }, padding: 16 } }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            const ctxExp = document.getElementById('expenseChart').getContext('2d');
+            if (expenseChartInstance) expenseChartInstance.destroy();
+
+            expenseChartInstance = new Chart(ctxExp, {
+                type: 'bar',
+                data: {
+                    labels: mealList.map(m => m.title),
+                    datasets: [
+                        {
+                            label: 'ราคา (บาท)',
+                            data: mealList.map(m => m.data.price),
+                            backgroundColor: '#10b981',
+                            borderRadius: 10,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'พลังงาน (kcal)',
+                            data: mealList.map(m => m.data.calories),
+                            backgroundColor: '#fbbf24',
+                            borderRadius: 10,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { family: 'Prompt' } } }
+                    },
+                    scales: {
+                        y: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'บาท' } },
+                        y1: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'kcal' } }
+                    }
+                }
+            });
+        }
+
+        /**
+         * 6. GROUP SPLIT (หารค่าอาหาร)
+         */
+        function addSplitMember(e) {
+            e.preventDefault();
+            const input = document.getElementById('split-member-input');
+            const name = input.value.trim();
+            if (!name) return;
+            if (splitMembers.includes(name)) {
+                showToast('มีชื่อนี้อยู่ในวงแล้ว', 'error');
+                return;
+            }
+            const prevCount = splitMembers.length;
+            splitMembers.push(name);
+
+            // หากรายการเดิมติ๊กเลือกทุกคนอยู่ ให้เพิ่มสมาชิกใหม่เข้าไปหารด้วยอัตโนมัติ
+            splitItems.forEach(item => {
+                if (prevCount === 0 || item.consumers.length === prevCount) {
+                    item.consumers.push(name);
+                }
+            });
+
+            input.value = '';
+            renderSplitPage();
+            showToast(`เพิ่ม "${name}" เข้าวงแล้ว`);
+        }
+
+        function removeSplitMember(index) {
+            const removedName = splitMembers[index];
+            splitMembers.splice(index, 1);
+
+            splitItems.forEach(item => {
+                item.consumers = item.consumers.filter(c => c !== removedName);
+                // หากรายการนั้นไม่มีคนหารเหลืออยู่เลย ให้เฉลี่ยให้สมาชิกที่เหลือ
+                if (item.consumers.length === 0 && splitMembers.length > 0) {
+                    item.consumers = [...splitMembers];
+                }
+            });
+
+            renderSplitPage();
+        }
+
+        function addSplitItem(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('split-item-name');
+            const priceInput = document.getElementById('split-item-price');
+            const name = nameInput.value.trim();
+            const price = parseFloat(priceInput.value);
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('กรุณากรอกชื่อเมนูและราคาให้ถูกต้อง', 'error');
+                return;
+            }
+
+            splitItems.push({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                name,
+                price,
+                consumers: [...splitMembers]
+            });
+
+            nameInput.value = '';
+            priceInput.value = '';
+            renderSplitPage();
+            showToast(`เพิ่มรายการ "${name}" (${price}฿) แล้ว`);
+        }
+
+        function removeSplitItem(itemId) {
+            splitItems = splitItems.filter(item => item.id !== itemId);
+            renderSplitPage();
+        }
+
+        function toggleSplitConsumer(itemId, memberIndex) {
+            const memberName = splitMembers[memberIndex];
+            const item = splitItems.find(i => i.id === itemId);
+            if (!item || !memberName) return;
+
+            if (item.consumers.includes(memberName)) {
+                if (item.consumers.length === 1) {
+                    showToast('ต้องมีคนหารอย่างน้อย 1 คนต่อรายการ', 'error');
+                    return;
+                }
+                item.consumers = item.consumers.filter(c => c !== memberName);
+            } else {
+                item.consumers.push(memberName);
+            }
+            renderSplitItems();
+            renderSplitSummary();
+        }
+
+        function renderSplitPage() {
+            renderSplitMembers();
+            renderSplitItems();
+            renderSplitSummary();
+            lucide.createIcons();
+        }
+
+        function renderSplitMembers() {
+            const countEl = document.getElementById('split-member-count');
+            const listEl = document.getElementById('split-members-list');
+            countEl.innerText = `${splitMembers.length} คน`;
+
+            if (splitMembers.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 py-2">ยังไม่มีสมาชิก กรุณาพิมพ์ชื่อสมาชิกด้านบนเพื่อเริ่มหารค่าอาหาร</p>`;
+                return;
+            }
+
+            listEl.innerHTML = splitMembers.map((member, idx) => `
+                <span class="inline-flex items-center gap-1.5 bg-mint-50 border border-mint-200 text-mint-800 text-xs font-semibold px-3 py-1.5 rounded-full">
+                    <span>${escapeHtml(member)}</span>
+                    <button type="button" onclick="removeSplitMember(${idx})" class="w-4 h-4 rounded-full bg-mint-200/80 hover:bg-rose-500 hover:text-white text-mint-800 flex items-center justify-center transition-colors" title="ลบสมาชิก">×</button>
+                </span>
+            `).join('');
+        }
+
+        function renderSplitItems() {
+            const listEl = document.getElementById('split-items-list');
+            if (splitItems.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">ยังไม่มีรายการอาหาร เพิ่มเมนูและราคาด้านบนได้เลย</p>`;
+                return;
+            }
+
+            listEl.innerHTML = splitItems.map(item => {
+                const shareCount = Math.max(1, item.consumers.length);
+                const perPerson = (item.price / shareCount).toFixed(2);
+
+                const memberChips = splitMembers.length === 0
+                    ? `<span class="text-[11px] text-amber-600">กรุณาเพิ่มชื่อสมาชิกทางซ้ายเพื่อเลือกคนหาร</span>`
+                    : splitMembers.map((m, mIdx) => {
+                        const isChecked = item.consumers.includes(m);
+                        return `
+                            <button type="button" onclick="toggleSplitConsumer(${item.id}, ${mIdx})"
+                                class="text-[11px] px-2.5 py-1 rounded-xl font-medium transition-all border ${isChecked ? 'bg-mint-500 text-white border-mint-500 shadow-sm' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}">
+                                ${isChecked ? '✓ ' : ''}${escapeHtml(m)}
+                            </button>
+                        `;
+                    }).join('');
+
+                return `
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-100 shadow-sm space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <p class="font-bold text-slate-800 text-sm">${escapeHtml(item.name)}</p>
+                                <p class="text-[11px] text-slate-400">${splitMembers.length > 0 ? `หาร ${item.consumers.length} คน (คนละ ${perPerson} ฿)` : 'รอระบุสมาชิก'}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-coral-600 text-sm">${item.price.toLocaleString()} ฿</span>
+                                <button type="button" onclick="removeSplitItem(${item.id})" class="text-slate-400 hover:text-rose-500 p-1 rounded-lg transition-colors" title="ลบรายการ">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">
+                            ${memberChips}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function calculateSplitTotals() {
+            const extraFee = Math.max(0, parseFloat(document.getElementById('split-extra-fee')?.value) || 0);
+            const discount = Math.max(0, parseFloat(document.getElementById('split-discount')?.value) || 0);
+            const itemsSubtotal = splitItems.reduce((sum, item) => sum + item.price, 0);
+            const grandTotal = Math.max(0, itemsSubtotal + extraFee - discount);
+
+            const perMemberMap = {};
+            splitMembers.forEach(m => { perMemberMap[m] = 0; });
+
+            if (splitMembers.length > 0) {
+                splitItems.forEach(item => {
+                    const activeConsumers = item.consumers.filter(c => splitMembers.includes(c));
+                    const targets = activeConsumers.length > 0 ? activeConsumers : splitMembers;
+                    const share = item.price / targets.length;
+                    targets.forEach(c => {
+                        perMemberMap[c] += share;
+                    });
+                });
+
+                const netExtraPerPerson = (extraFee - discount) / splitMembers.length;
+                splitMembers.forEach(m => {
+                    perMemberMap[m] = Math.max(0, perMemberMap[m] + netExtraPerPerson);
+                });
+            }
+
+            return { itemsSubtotal, extraFee, discount, grandTotal, perMemberMap };
+        }
+
+        function renderSplitSummary() {
+            const { grandTotal, perMemberMap } = calculateSplitTotals();
+            document.getElementById('split-grand-total').innerText = `รวม ${grandTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ฿`;
+
+            const summaryEl = document.getElementById('split-summary-list');
+            if (splitMembers.length === 0) {
+                summaryEl.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center">เพิ่มชื่อสมาชิกและรายการอาหารเพื่อดูยอดสรุป</p>`;
+                return;
+            }
+
+            summaryEl.innerHTML = splitMembers.map(member => {
+                const amount = perMemberMap[member] || 0;
+                return `
+                    <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-2xl border border-mint-100">
+                        <span class="text-sm font-semibold text-slate-700">${escapeHtml(member)}</span>
+                        <span class="text-base font-bold text-mint-700">${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copySplitSummary() {
+            if (splitMembers.length === 0 || splitItems.length === 0) {
+                showToast('กรุณาเพิ่มสมาชิกและรายการอาหารก่อนคัดลอก', 'error');
+                return;
+            }
+
+            const { itemsSubtotal, extraFee, discount, grandTotal, perMemberMap } = calculateSplitTotals();
+            let lines = [
+                '🧾 สรุปยอดหารค่าอาหาร (FinMeal)',
+                '------------------------'
+            ];
+
+            splitItems.forEach(item => {
+                lines.push(`• ${item.name}: ${item.price}฿ (${item.consumers.join(', ')})`);
+            });
+
+            lines.push('------------------------');
+            lines.push(`ค่าอาหารรวม: ${itemsSubtotal.toFixed(2)} บาท`);
+            if (extraFee > 0) lines.push(`ค่าส่ง/เพิ่มเติม: +${extraFee.toFixed(2)} บาท`);
+            if (discount > 0) lines.push(`ส่วนลด: -${discount.toFixed(2)} บาท`);
+            lines.push(`💰 ยอดสุทธิทั้งหมด: ${grandTotal.toFixed(2)} บาท`);
+            lines.push('');
+            lines.push('👤 ยอดที่แต่ละคนต้องจ่าย:');
+            splitMembers.forEach(m => {
+                lines.push(`- ${m}: ${(perMemberMap[m] || 0).toFixed(2)} บาท`);
+            });
+
+            const textToCopy = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกข้อความสรุปยอดเรียบร้อย พร้อมวางส่งแชต!');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกอัตโนมัติได้', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * 7. TRACKER & HISTORY (บันทึกประวัติและสถิติการออม)
+         */
+        function saveCurrentPlanToHistory() {
+            if (!currentPlan.schedule || currentPlan.schedule.length === 0) return;
+            const dayIdx = currentPlan.selectedDayIndex;
+            const meals = currentPlan.schedule[dayIdx];
+            const mealList = Object.values(meals).filter(Boolean);
+
+            const spent = mealList.reduce((sum, m) => sum + m.price, 0);
+            const saved = Math.max(0, currentPlan.dailyBudget - spent);
+            const calories = mealList.reduce((sum, m) => sum + m.calories, 0);
+            const score = parseFloat(calculateNutritionScore(meals, currentPlan.dailyBudget, currentPlan.targetTDEE));
+
+            const record = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                budget: currentPlan.dailyBudget,
+                spent,
+                saved,
+                calories,
+                score,
+                mealsSummary: mealList.map(m => m.name).join(' • ')
+            };
+
+            savedHistory.unshift(record);
+            saveHistory();
+            showToast('บันทึกแผนอาหารวันนี้ลงประวัติเรียบร้อย!');
+        }
+
+        function deleteHistoryItem(id) {
+            savedHistory = savedHistory.filter(item => item.id !== id);
+            saveHistory();
+            renderTrackerPage();
+            showToast('ลบรายการประวัติแล้ว');
+        }
+
+        function confirmClearHistory() {
+            if (savedHistory.length === 0) {
+                showToast('ยังไม่มีประวัติให้ล้าง', 'error');
+                return;
+            }
+            openConfirmModal(
+                'ล้างประวัติทั้งหมด?',
+                'ข้อมูลสถิติการออมและแผนอาหารที่บันทึกไว้ทั้งหมดจะถูกลบถาวร',
+                () => {
+                    savedHistory = [];
+                    saveHistory();
+                    renderTrackerPage();
+                    showToast('ล้างประวัติทั้งหมดเรียบร้อย');
+                }
+            );
+        }
+
+        function renderTrackerPage() {
+            const totalDays = savedHistory.length;
+            const totalSaved = savedHistory.reduce((sum, r) => sum + r.saved, 0);
+            const avgScore = totalDays > 0
+                ? (savedHistory.reduce((sum, r) => sum + r.score, 0) / totalDays).toFixed(1)
+                : '0.0';
+
+            document.getElementById('track-total-days').innerText = `${totalDays} วัน`;
+            document.getElementById('track-total-saved').innerText = `${totalSaved.toLocaleString()} ฿`;
+            document.getElementById('track-avg-score').innerText = `${avgScore} / 10`;
+
+            const listEl = document.getElementById('tracker-history-list');
+            if (totalDays === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">ยังไม่มีประวัติการบันทึก กด "บันทึกแผนวันนี้" ในหน้าแผนอาหารเพื่อเริ่มสะสมสถิติ</p>`;
+                return;
+            }
+
+            listEl.innerHTML = savedHistory.map(rec => `
+                <div class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-slate-700">${escapeHtml(rec.date)}</span>
+                            <span class="text-[11px] bg-mint-100 text-mint-700 font-semibold px-2 py-0.5 rounded-full">ประหยัด ${rec.saved} ฿</span>
+                            <span class="text-[11px] bg-sunny-100 text-amber-700 font-semibold px-2 py-0.5 rounded-full">คะแนน ${rec.score}/10</span>
+                        </div>
+                        <p class="text-xs text-slate-600">${escapeHtml(rec.mealsSummary)}</p>
+                        <p class="text-[11px] text-slate-400">จ่ายจริง ${rec.spent}฿ / งบ ${rec.budget}฿ • พลังงาน ${rec.calories} kcal</p>
+                    </div>
+                    <button type="button" onclick="deleteHistoryItem(${rec.id})" class="self-end sm:self-center text-slate-400 hover:text-rose-500 p-2 rounded-xl transition-colors" title="ลบรายการ">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        /**
+         * 8. FOOD DATABASE CRUD (คลังเมนูอาหาร)
+         */
+        function toggleAdvancedAdd() {
+            const box = document.getElementById('admin-advanced-fields');
+            box.classList.toggle('hidden');
+        }
+
+        function guessFoodEmoji(name) {
+            if (name.includes('ไก่')) return '🍗';
+            if (name.includes('ปลา') || name.includes('ทูน่า')) return '🐟';
+            if (name.includes('ก๋วยเตี๋ยว') || name.includes('มาม่า') || name.includes('ราเมน') || name.includes('เส้น')) return '🍜';
+            if (name.includes('สลัด') || name.includes('ตำ') || name.includes('ยำ') || name.includes('ผัก')) return '🥗';
+            if (name.includes('ไข่')) return '🍳';
+            if (name.includes('โจ๊ก') || name.includes('ข้าวต้ม') || name.includes('ซุป') || name.includes('แกง')) return '🍲';
+            if (name.includes('แซนด์วิช') || name.includes('ขนมปัง')) return '🥪';
+            return '🍛';
+        }
+
+        function handleAddFood(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('admin-name');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const category = document.getElementById('admin-category').value || 'กลางวัน';
+            const rawPrice = parseFloat(document.getElementById('admin-price').value);
+            const rawCal = parseFloat(document.getElementById('admin-calories').value);
+            const source = document.getElementById('admin-source').value || 'ร้านตามสั่ง';
+            const hasVeggies = document.getElementById('admin-veggies').checked;
+            const isSpicy = document.getElementById('admin-spicy').checked;
+            const hasPork = document.getElementById('admin-pork').checked;
+
+            const defaultCalByCat = { 'เช้า': 350, 'กลางวัน': 520, 'เย็น': 400 };
+            const price = !isNaN(rawPrice) && rawPrice > 0 ? rawPrice : 45;
+            const calories = !isNaN(rawCal) && rawCal > 0 ? rawCal : (defaultCalByCat[category] || 450);
+
+            const newFood = {
+                id: Date.now(),
+                name,
+                category,
+                price,
+                calories,
+                protein: Math.round((calories * 0.22) / 4),
+                carbs: Math.round((calories * 0.53) / 4),
+                fat: Math.round((calories * 0.25) / 9),
+                has_veggies: hasVeggies,
+                is_spicy: isSpicy,
+                has_pork: hasPork,
+                source,
+                emoji: guessFoodEmoji(name)
+            };
+
+            foodDatabase.unshift(newFood);
+            saveFoodDatabase();
+
+            nameInput.value = '';
+            document.getElementById('admin-price').value = '';
+            document.getElementById('admin-calories').value = '';
+
+            renderAdminTable();
+            showToast(`เพิ่มเมนู "${name}" เข้าคลังเรียบร้อย!`);
+        }
+
+        function renderAdminTable() {
+            const keyword = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+            const filtered = foodDatabase.filter(f => f.name.toLowerCase().includes(keyword) || f.category.includes(keyword) || f.source.includes(keyword));
+
+            document.getElementById('admin-total-count').innerText = filtered.length;
+            const tbody = document.getElementById('admin-food-tbody');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">ไม่พบเมนูที่ค้นหา</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(f => `
+                <tr class="hover:bg-mint-50/40 transition-colors">
+                    <td class="py-3 px-3 font-medium text-slate-800">
+                        <span class="mr-1.5">${f.emoji || '🍽️'}</span>${escapeHtml(f.name)}
+                    </td>
+                    <td class="py-3 px-3">
+                        <span class="text-xs px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">${escapeHtml(f.category)}</span>
+                    </td>
+                    <td class="py-3 px-3 font-semibold text-mint-700">${f.price} ฿</td>
+                    <td class="py-3 px-3 text-slate-600">${f.calories} kcal</td>
+                    <td class="py-3 px-3 text-xs text-slate-500">${escapeHtml(f.source)}</td>
+                    <td class="py-3 px-3 text-right whitespace-nowrap">
+                        <button type="button" onclick="openEditModal(${f.id})" class="text-xs font-medium text-amber-600 hover:text-amber-700 px-2 py-1 rounded-lg hover:bg-amber-50 transition-colors">แก้ไข</button>
+                        <button type="button" onclick="deleteFoodItem(${f.id})" class="text-xs font-medium text-rose-500 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition-colors">ลบ</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openEditModal(id) {
+            const food = foodDatabase.find(f => f.id === id);
+            if (!food) return;
+            document.getElementById('edit-id').value = food.id;
+            document.getElementById('edit-name').value = food.name;
+            document.getElementById('edit-category').value = food.category;
+            document.getElementById('edit-price').value = food.price;
+            document.getElementById('edit-calories').value = food.calories;
+            document.getElementById('edit-source').value = food.source;
+            document.getElementById('edit-food-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-food-modal').classList.add('hidden');
+        }
+
+        function saveEditedFood(e) {
+            e.preventDefault();
+            const id = parseInt(document.getElementById('edit-id').value);
+            const idx = foodDatabase.findIndex(f => f.id === id);
+            if (idx === -1) return;
+
+            const updatedName = document.getElementById('edit-name').value.trim();
+            const updatedCal = parseFloat(document.getElementById('edit-calories').value) || 450;
+
+            foodDatabase[idx] = {
+                ...foodDatabase[idx],
+                name: updatedName,
+                category: document.getElementById('edit-category').value,
+                price: parseFloat(document.getElementById('edit-price').value) || 45,
+                calories: updatedCal,
+                protein: Math.round((updatedCal * 0.22) / 4),
+                carbs: Math.round((updatedCal * 0.53) / 4),
+                fat: Math.round((updatedCal * 0.25) / 9),
+                source: document.getElementById('edit-source').value,
+                emoji: guessFoodEmoji(updatedName)
+            };
+
+            saveFoodDatabase();
+            closeEditModal();
+            renderAdminTable();
+            showToast('บันทึกการแก้ไขเมนูเรียบร้อย');
+        }
+
+        function deleteFoodItem(id) {
+            const target = foodDatabase.find(f => f.id === id);
+            if (!target) return;
+
+            const sameCatCount = foodDatabase.filter(f => f.category === target.category).length;
+            if (sameCatCount <= 1) {
+                showToast(`ต้องเหลือเมนูมื้อ${target.category}ไว้อย่างน้อย 1 เมนู`, 'error');
+                return;
+            }
+
+            foodDatabase = foodDatabase.filter(f => f.id !== id);
+            saveFoodDatabase();
+            renderAdminTable();
+            showToast(`ลบเมนู "${target.name}" แล้ว`);
+        }
+
+        function confirmResetDatabase() {
+            openConfirmModal(
+                'คืนค่าเมนูเริ่มต้น?',
+                'เมนูที่คุณเพิ่มหรือแก้ไขไว้จะถูกแทนที่ด้วยรายการเมนูมาตรฐาน 27 เมนู',
+                () => {
+                    foodDatabase = JSON.parse(JSON.stringify(DEFAULT_FOODS));
+                    saveFoodDatabase();
+                    renderAdminTable();
+                    showToast('คืนค่าฐานข้อมูลเมนูเริ่มต้นเรียบร้อย');
+                }
+            );
+        }
+
+        /**
+         * 9. SECURITY & INITIALIZATION
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateBudgetPreview();
+            renderSplitPage();
+            renderTrackerPage();
+            renderAdminTable();
+        });
+    </script>
+</body>
+</html>
